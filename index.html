@@ -9,6 +9,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+/* COUNTDOWN LOCK: launch date badalni ho to sirf neechay wali LAUNCH line edit karein (Pakistan time +05:00) */
+(function () {
+  var LAUNCH = new Date("2026-11-27T23:59:59+05:00").getTime();
+  var root = document.documentElement;
+  if (Date.now() >= LAUNCH) return;
+  root.classList.add("locked");
+  document.addEventListener("DOMContentLoaded", function () {
+    var h = document.getElementById("cd-h"),
+        m = document.getElementById("cd-m"),
+        s = document.getElementById("cd-s"),
+        timer;
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function tick() {
+      var d = LAUNCH - Date.now();
+      if (d <= 0) { root.classList.remove("locked"); clearInterval(timer); return; }
+      var t = Math.floor(d / 1000);
+      h.textContent = Math.floor(t / 3600);
+      m.textContent = pad(Math.floor((t % 3600) / 60));
+      s.textContent = pad(t % 60);
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  });
+})();
+</script>
 <style>
 :root{
   --white:#FFFFFF; --alt:#F7FAF7; --green:#16A34A; --dark:#14532D;
@@ -34,6 +60,18 @@ section[id]{scroll-margin-top:var(--nav-h)}
 h1,h2,h3{font-family:var(--head);text-transform:uppercase;letter-spacing:-.03em;line-height:.95;margin:0;font-weight:700}
 .accent{color:var(--green)}
 .rule{height:1px;background:var(--text);width:100%;transform-origin:left;margin:1.5rem 0}
+
+/* COUNTDOWN LOCK */
+#lock{display:none;position:fixed;inset:0;z-index:999;background:var(--white);flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:1.5rem;overflow-y:auto}
+html.locked #lock{display:flex}
+html.locked,html.locked body{overflow:hidden}
+.lock-title{font-size:clamp(2.4rem,8vw,6rem);margin:0 0 1.5rem}
+.lock-img{width:min(640px,100%);height:auto;border:1px solid var(--border);object-fit:cover}
+.cd{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center}
+.cd div{border:1px solid var(--text);padding:1rem 1.25rem;min-width:96px}
+.cd b{display:block;font-family:var(--head);font-size:clamp(2.2rem,9vw,4.5rem);line-height:1}
+.cd small{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;color:var(--muted)}
+#lock p.note2{color:var(--muted);margin:2rem 0 0;max-width:30rem}
 
 /* NAV */
 header.nav{position:sticky;top:0;z-index:100;background:var(--white);border-bottom:1px solid var(--border);height:var(--nav-h)}
@@ -185,6 +223,20 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
 </style>
 </head>
 <body>
+
+<!-- COUNTDOWN LOCK -->
+<div id="lock" role="dialog" aria-modal="true" aria-label="The Caged One, opening soon">
+  <h1 class="lock-title">THE CAGED <span class="accent">ONE.</span></h1>
+  <img class="lock-img" id="lock-img" src="https://raw.githubusercontent.com/G-TechMods/minecraft-mods/main/Voxel%20Horror%20Face%20on%20Crimson%20Glow.png" alt="Voxel horror face on a crimson glow" width="640" height="360">
+  <p class="label" style="margin:1.5rem 0 1rem"><b>OPENING IN</b></p>
+  <div class="cd" aria-live="off">
+    <div><b id="cd-h">120</b><small>HOURS</small></div>
+    <div><b id="cd-m">00</b><small>MINUTES</small></div>
+    <div><b id="cd-s">00</b><small>SECONDS</small></div>
+  </div>
+  <p class="note2">Website countdown khatam hote hi khud khul jayegi.</p>
+</div>
+
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="nav" id="home-top">
@@ -199,7 +251,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
         <li><a class="lnk" href="#faq">FAQ</a></li>
         <li><a class="lnk" href="#contact">CONTACT</a></li>
       </ul>
-      <a class="btn solid" href="#mods">EXPLORE MODS <span class="arr" aria-hidden="true">â†—</span></a>
+      <a class="btn solid" href="#mods">EXPLORE MODS <span class="arr" aria-hidden="true">↗</span></a>
     </div>
   </div>
 </header>
@@ -217,7 +269,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
       </h1>
       <p class="sub">Discover unique Minecraft mods, immersive horror experiences, custom creatures, and exciting addons.</p>
       <div class="btns">
-        <a class="btn solid" href="#mods">EXPLORE MODS <span class="arr" aria-hidden="true">â†—</span></a>
+        <a class="btn solid" href="#mods">EXPLORE MODS <span class="arr" aria-hidden="true">↗</span></a>
         <a class="btn" href="#about">ABOUT US</a>
       </div>
     </div>
@@ -316,7 +368,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
             <p>Configure Groq AI integration for The Caged One Minecraft Mod using this simple setup file.</p>
             <span class="meta">VERSION: All</span>
             <span class="note">Windows command script / configuration utility</span>
-            <a class="btn" href="https://github.com/G-TechMods/minecraft-mods/releases/download/v1.0.0/Configure_Groq_AI.cmd" rel="noopener noreferrer">DOWNLOAD â†—</a>
+            <a class="btn" href="https://github.com/G-TechMods/minecraft-mods/releases/download/v1.0.0/Configure_Groq_AI.cmd" rel="noopener noreferrer">DOWNLOAD ↗</a>
           </div>
         </article>
       </noscript>
@@ -332,7 +384,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
       <h2 id="feat-h" class="reveal">THE CAGED ONE.</h2>
       <p class="reveal">Enhance your Minecraft horror experience with AI configuration support.</p>
       <p class="meta reveal" style="margin-top:-1rem;margin-bottom:1.5rem">Windows .cmd setup script, not a mod archive.</p>
-      <a class="btn solid" id="feat-dl" href="https://github.com/G-TechMods/minecraft-mods/releases/download/v1.0.0/Configure_Groq_AI.cmd" rel="noopener noreferrer">DOWNLOAD CONFIGURATION <span class="arr" aria-hidden="true">â†—</span></a>
+      <a class="btn solid" id="feat-dl" href="https://github.com/G-TechMods/minecraft-mods/releases/download/v1.0.0/Configure_Groq_AI.cmd" rel="noopener noreferrer">DOWNLOAD CONFIGURATION <span class="arr" aria-hidden="true">↗</span></a>
     </div>
     <div class="thumb" id="feat-img">
       <img src="https://g-techmods.github.io/minecraft-mods/Neon%20Minecraft%20AI%20Setup%20Window.png" alt="Neon-styled Minecraft AI setup window for The Caged One" loading="lazy" width="800" height="600">
@@ -384,8 +436,8 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
       <a href="https://youtube.com/@g-techmc?si=wulig39D5d5MpDQe" target="_blank" rel="noopener noreferrer">youtube.com/@g-techmc</a>
     </div>
     <div class="btns">
-      <a class="btn solid" href="mailto:woke52239@gmail.com">SEND AN EMAIL <span class="arr" aria-hidden="true">â†—</span></a>
-      <a class="btn" href="https://youtube.com/@g-techmc?si=wulig39D5d5MpDQe" target="_blank" rel="noopener noreferrer">VISIT YOUTUBE <span class="arr" aria-hidden="true">â†—</span></a>
+      <a class="btn solid" href="mailto:woke52239@gmail.com">SEND AN EMAIL <span class="arr" aria-hidden="true">↗</span></a>
+      <a class="btn" href="https://youtube.com/@g-techmc?si=wulig39D5d5MpDQe" target="_blank" rel="noopener noreferrer">VISIT YOUTUBE <span class="arr" aria-hidden="true">↗</span></a>
     </div>
   </div>
 </section>
@@ -406,7 +458,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
       </nav>
     </div>
     <div class="copy">
-      <span>Â© 2026 G-TechMods. All rights reserved.</span>
+      <span>© 2026 G-TechMods. All rights reserved.</span>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" fill="none" stroke="#16A34A" stroke-width="1.5"/><rect x="5" y="5" width="3" height="3" fill="#16A34A"/><rect x="10" y="5" width="3" height="3" fill="#16A34A"/><rect x="7" y="9" width="4" height="4" fill="#16A34A"/></svg>
     </div>
   </div>
@@ -414,7 +466,7 @@ footer{border-top:1px solid var(--border);padding:3rem 0 2rem;background:var(--w
 
 <script>
 /* ============================================================
-   MOD DATA â€” ADD NEW MODS HERE.
+   MOD DATA: ADD NEW MODS HERE.
    Copy an object, add a comma after the previous one, edit the fields.
    Categories you add appear automatically as filter buttons.
    ============================================================ */
@@ -437,6 +489,15 @@ const MODS = [
   var searchEl = document.getElementById("search");
   var countEl = document.getElementById("count");
   var state = { q: "", cat: "ALL" };
+
+  /* Countdown image fallback (GitHub Pages link) */
+  var lockImg = document.getElementById("lock-img");
+  if (lockImg) {
+    lockImg.addEventListener("error", function once() {
+      lockImg.removeEventListener("error", once);
+      lockImg.src = "https://g-techmods.github.io/minecraft-mods/Voxel%20Horror%20Face%20on%20Crimson%20Glow.png";
+    });
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -498,7 +559,7 @@ const MODS = [
     dl.href = m.download;
     dl.rel = "noopener noreferrer";
     dl.appendChild(document.createTextNode("DOWNLOAD"));
-    var arr = el("span", "arr", "â†—");
+    var arr = el("span", "arr", "↗");
     arr.setAttribute("aria-hidden", "true");
     dl.appendChild(arr);
     dl.setAttribute("aria-label", "Download " + m.title);
@@ -569,7 +630,7 @@ const MODS = [
   });
   window.addEventListener("resize", function () { if (window.innerWidth > 820) setMenu(false); });
 
-  /* Optional scroll reveal â€” content stays visible if any of this fails */
+  /* Optional scroll reveal: content stays visible if any of this fails */
   try {
     var items = document.querySelectorAll(".reveal");
     if ("IntersectionObserver" in window && items.length &&
