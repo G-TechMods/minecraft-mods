@@ -8,4 +8,77 @@ html,body{max-width:100%;overflow-x:clip}.wrap,nav{width:100%;min-width:0}.hero,
 const $=id=>document.getElementById(id);const MODS=[{title:'Configure Groq AI.cmd',category:'Configuration',version:'All',description:'Configure Groq AI integration for The Caged One Minecraft Mod using this simple setup file.',image:'https://g-techmods.github.io/minecraft-mods/Neon%20Minecraft%20AI%20Setup%20Window.png',download:'https://github.com/G-TechMods/minecraft-mods/releases/download/v1.0.0/Configure_Groq_AI.cmd'}];function node(tag,text,cls){let e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}function button(text,fn){let b=node('button',text);b.type='button';b.onclick=()=>run(fn);return b}let filter='All';function library(){ $('library').replaceChildren();for(const m of MODS.filter(m=>(filter==='All'||m.category===filter)&&Object.values(m).join(' ').toLowerCase().includes($('search').value.toLowerCase()))){let c=node('div',null,'card'),i=node('img');i.src=m.image;i.alt=m.title;let a=node('a','DOWNLOAD ↗','btn solid');a.href=m.download;c.append(i,node('small',m.category+' / VERSION '+m.version),node('h3',m.title),node('p',m.description),a);$('library').append(c)}if(!$('library').children.length)$('library').textContent='No mods found.'}for(let f of ['All','Horror','Mobs','Adventure','Experiments','Addons','Configuration'])$('filters').append(button(f,()=>{filter=f;library()}));$('search').oninput=library;$('download').href=MODS[0].download;library();
 let selectedCategory='All';const categories=[['All','▦ All discussions'],['Official Announcements','📢 Official Announcements'],['General','💬 General Discussion'],['Bug Reports','🐛 Bug Reports'],['Suggestions','💡 Suggestions'],['Installation Help','🔧 Installation Help'],['Gameplay Discussion','🎮 Gameplay Discussion']];function drawCategories(){ $('categories').replaceChildren(node('h3','Categories'));for(const [key,label] of categories){let b=button(label,()=>{selectedCategory=key;$('postForm').hidden=true;drawCategories();return refresh()});b.classList.toggle('active',key===selectedCategory);$('categories').append(b)}$('categoryTitle').textContent=categories.find(x=>x[0]===selectedCategory)[1];$('newThread').hidden=selectedCategory==='Official Announcements'&&!admin;}function toggleComposer(){let f=$('postForm');f.hidden=!f.hidden;if(!f.hidden){$('category').value=selectedCategory==='All'?'General':selectedCategory;$('nick').focus()}}let db,user=null,admin=false,forum='Community',generation=0;function status(t){$('status').textContent=t}async function run(fn){try{await fn()}catch(e){status(e.message||String(e))}}function check(r){if(r.error)throw r.error;return r.data}async function identity(){if(!user){let r=check(await db.auth.signInAnonymously());user=r.user}return user}async function session(){user=check(await db.auth.getSession()).session?.user||null;admin=user?check(await db.rpc('is_admin')):false;$('adminPanel').hidden=!admin;for(const o of $('category').options)if(o.textContent==='Official Announcements')o.disabled=!admin;$('logout').hidden=!user||user.is_anonymous;$('nick').readOnly=admin;$('nick').value=admin?'G-Tech Admin':localStorage.getItem('gt-nick')||''}function nickname(){let n=admin?'G-Tech Admin':$('nick').value.trim();if(!n||n.length>30||(!admin&&/admin|g[\s-]*tech/i.test(n)))throw Error('Choose a nickname that does not impersonate staff.');localStorage.setItem('gt-nick',n);return n}function choose(f){forum=f;selectedCategory='All';$('postForm').hidden=true;drawCategories();$('forumTitle').textContent=f.toUpperCase()+'.';$('communityTab').classList.toggle('active',f==='Community');$('cagedTab').classList.toggle('active',f!=='Community');if(db)refresh()}async function badge(row){let b=node('strong',row.username);if(check(await db.rpc('verified_admin',{target:row.user_id}))) {b.textContent='G-Tech Admin ';b.append(node('span','★ ADMIN','badge'))}return b}async function remove(table,id){if(confirm('Delete this item?')){check(await db.from(table).delete().eq('id',id));await refresh()}}async function report(row,isComment){let reason=prompt('Reason for reporting (no private information):');if(!reason?.trim())return;await identity();check(await db.from('reports').insert({[isComment?'comment_id':'discussion_id']:row.id,reason:reason.trim().slice(0,500)}));status('Report submitted.')}async function block(id){if(confirm('Block this guest identity?')){check(await db.from('blocked_users').insert({user_id:id}));await moderation()}}async function actions(row,isComment){let a=node('div');if(admin||user?.id===row.user_id)a.append(button('Delete',()=>remove(isComment?'comments':'discussions',row.id)));a.append(button('Report',()=>report(row,isComment)));if(admin&&row.user_id!==user.id)a.append(button('Block user',()=>block(row.user_id)));if(admin&&!isComment){for(let key of ['pinned','locked'])a.append(button(key==='pinned'?(row.pinned?'Unpin':'Pin'):(row.locked?'Unlock':'Lock'),async()=>{check(await db.from('discussions').update({[key]:!row[key]}).eq('id',row.id));await refresh()}))}return a}async function refresh(){await run(async()=>{let g=++generation;let query=db.from('discussions').select('*').eq('forum',forum);if(selectedCategory!=='All')query=query.eq('category',selectedCategory);let rows=check(await query.order('pinned',{ascending:false}).order('created_at',{ascending:false}).limit(100));let frag=document.createDocumentFragment();for(let d of rows){let a=node('article',null,'thread-card');a.append(node('small',d.category+(d.pinned?' · PINNED':'')+(d.locked?' · LOCKED':'')),node('h3',d.title),await badge(d),node('small',' · '+new Date(d.created_at).toLocaleString()),node('p',d.content,'message'),await actions(d,false));let comments=check(await db.from('comments').select('*').eq('discussion_id',d.id).order('created_at').limit(200));let replies=node('details');replies.append(node('summary',comments.length+' replies · Open discussion'));for(let c of comments){let r=node('div',null,'reply');r.append(await badge(c),node('small',' · '+new Date(c.created_at).toLocaleString()),node('p',c.content,'message'),await actions(c,true));replies.append(r)}if(!d.locked||admin){let f=node('form'),t=node('textarea');t.placeholder='Write a reply…';t.required=true;t.maxLength=3000;let b=node('button','Post reply','solid');f.append(t,b);f.onsubmit=e=>{e.preventDefault();run(async()=>{await identity();check(await db.from('comments').insert({discussion_id:d.id,username:nickname(),content:t.value.trim()}));await refresh()})};replies.append(f)}a.append(replies);frag.append(a)}if(!rows.length)frag.append(node('div','No discussions in this category yet. Use + New Discussion to start one.','empty-forum'));if(g===generation){$('threads').replaceChildren(frag);status('Connected · '+rows.length+' discussions')}})}async function moderation(){if(!admin)return;await run(async()=>{let r=check(await db.from('reports').select('*').order('created_at',{ascending:false}));$('reports').replaceChildren(node('h3','Reports'));for(let x of r){let p=node('div',null,'panel');p.append(node('p',x.reason),node('small',x.comment_id||x.discussion_id),button('Remove reported content',async()=>{await remove(x.comment_id?'comments':'discussions',x.comment_id||x.discussion_id);await moderation()}),button('Dismiss',async()=>{check(await db.from('reports').delete().eq('id',x.id));await moderation()}));$('reports').append(p)}let b=check(await db.from('blocked_users').select('*'));$('blocks').replaceChildren(node('h3','Blocked identities'));for(let x of b)$('blocks').append(node('p',x.user_id),button('Unblock',async()=>{check(await db.from('blocked_users').delete().eq('user_id',x.user_id));await moderation()}))})}
 $('postForm').onsubmit=e=>{e.preventDefault();run(async()=>{if($('category').value==='Official Announcements'&&!admin)throw Error('Only admins can post official announcements.');await identity();check(await db.from('discussions').insert({username:nickname(),title:$('title').value.trim(),content:$('content').value.trim(),forum,category:$('category').value}));$('title').value=$('content').value='';$('postForm').hidden=true;await refresh()})};$('login').onsubmit=e=>{e.preventDefault();run(async()=>{check(await db.auth.signInWithPassword({email:$('email').value,password:$('password').value}));$('password').value='';await session();if(!admin){await db.auth.signOut();await session();throw Error('Not an admin account.')}drawCategories();await refresh();await moderation()})};$('logout').onclick=()=>run(async()=>{check(await db.auth.signOut());await session();drawCategories();await refresh()});run(async()=>{db=supabase.createClient('https://uohvsnlxepaxctbuslen.supabase.co','sb_publishable_VbcxS-NOCDG4padteuGQJw_vsyVRVBo');await session();choose('Community');if(admin)await moderation()});
-</script></body></html>
+</script>
+<script>
+(function(){
+  const sb=supabase.createClient('https://uohvsnlxepaxctbuslen.supabase.co','sb_publishable_VbcxS-NOCDG4padteuGQJw_vsyVRVBo',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  const counts={};let state='loading';
+  const n=v=>Number(v||0).toLocaleString();
+  const txt=t=>{if(state==='loading')return '⬇ …';if(state==='fail')return '⬇ —';const v=Number(counts['dl:'+t]||0);return '⬇ '+n(v)+(v===1?' person downloaded this mod':' people downloaded this mod')};
+
+  const css=document.createElement('style');
+  css.textContent=".visits{font:12px 'Space Mono',monospace;border:1px solid #16a34a;color:#16a34a;background:#edf8ef;padding:4px 10px}.dl-count{display:block;margin:6px 0 10px;color:#16a34a;font-weight:bold}";
+  document.head.appendChild(css);
+
+  const badge=document.createElement('span');
+  badge.className='visits';badge.textContent='👁 … visits';
+  document.querySelector('header nav').appendChild(badge);
+
+  const featTitle=(typeof MODS!=='undefined'&&MODS[0])?MODS[0].title:'Configure Groq AI.cmd';
+  const dlBtn=document.getElementById('download');
+  const feat=document.createElement('small');
+  feat.className='dl-count';feat.dataset.title=featTitle;feat.textContent=txt(featTitle);
+  dlBtn.parentNode.insertBefore(feat,dlBtn);
+
+  function paint(){document.querySelectorAll('.dl-count').forEach(el=>{el.textContent=txt(el.dataset.title)})}
+
+  function decorate(){
+    document.querySelectorAll('#library .card').forEach(c=>{
+      if(c.querySelector('.dl-count'))return;
+      const t=c.querySelector('h3').textContent;
+      const d=document.createElement('small');
+      d.className='dl-count';d.dataset.title=t;d.textContent=txt(t);
+      c.insertBefore(d,c.querySelector('a.btn'));
+    });
+  }
+  new MutationObserver(decorate).observe(document.getElementById('library'),{childList:true});
+  decorate();
+
+  async function track(t){
+    const k='gt-dl-'+t;
+    try{if(localStorage.getItem(k))return}catch(e){}
+    const r=await sb.rpc('hit_download',{mod_key:t});
+    if(r.error)return;
+    try{localStorage.setItem(k,'1')}catch(e){}
+    counts['dl:'+t]=r.data;paint();
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.btn.solid');
+    if(!a)return;
+    const card=a.closest('.card');
+    const t=card?card.querySelector('h3').textContent:(a.id==='download'?featTitle:null);
+    if(t)track(t);
+  });
+
+  async function load(){
+    try{
+      let seen=false;try{seen=sessionStorage.getItem('gt-visit')}catch(e){}
+      if(!seen){
+        const v=await sb.rpc('hit_visit');
+        if(v.error)throw v.error;
+        try{sessionStorage.setItem('gt-visit','1')}catch(e){}
+      }
+      const r=await sb.from('site_stats').select('key,count');
+      if(r.error)throw r.error;
+      r.data.forEach(x=>{counts[x.key]=x.count});
+      state='ok';
+      badge.textContent='👁 '+n(counts.visits)+' visits';
+      paint();
+    }catch(e){
+      state='fail';badge.textContent='👁 — visits';paint();console.error(e);
+    }
+  }
+  load();
+})();
+</script>
+</body></html>
